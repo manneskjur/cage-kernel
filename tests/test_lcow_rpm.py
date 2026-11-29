@@ -102,6 +102,7 @@ def test_package_kernel_writes_hcsshim_boot_file_shape(tmp_path: Path) -> None:
     assert manifest["output_files"]["initrd_modules"] == "kernel-modules.cpio.gz"
     assert manifest["warnings"] == [
         (
-            "This Azure Linux kernel enables Hyper-V VSM. Use a kernel compatible with your LCOW host."
+            "This Azure Linux kernel enables Hyper-V VSM. "
+            "Use a kernel compatible with your LCOW host."
         )
     ]

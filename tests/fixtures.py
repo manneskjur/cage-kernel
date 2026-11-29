@@ -6,6 +6,7 @@ import gzip
 import lzma
 import struct
 
+
 def align(payload: bytes, boundary: int = 4) -> bytes:
     return payload + (b"\0" * ((-len(payload)) % boundary))
 

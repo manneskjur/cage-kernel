@@ -61,9 +61,14 @@ def package_release(args: argparse.Namespace) -> int:
         _macos.PLATFORM: _macos.package_release(args.macos_artifact_dir, release_dir),
         _windows.PLATFORM: _windows.package_release(args.windows_artifact_dir, release_dir),
     }
-    _release_sources.package(release_dir / _release_sources.ASSET, args.macos_artifact_dir, args.windows_artifact_dir)
+    _release_sources.package(
+        release_dir / _release_sources.ASSET, args.macos_artifact_dir, args.windows_artifact_dir
+    )
     manifest = {
-        "source_archive": {"name": _release_sources.ASSET, "sha256": file_sha256(release_dir / _release_sources.ASSET)},
+        "source_archive": {
+            "name": _release_sources.ASSET,
+            "sha256": file_sha256(release_dir / _release_sources.ASSET),
+        },
         "schema_version": RELEASE_SCHEMA_VERSION,
         "version": unit_version(),
         "platforms": platforms,
@@ -117,11 +122,6 @@ def typecheck(_: argparse.Namespace) -> int:
     return 0
 
 
-def format_code(_: argparse.Namespace) -> int:
-    print("cage-kernel has no formatter")
-    return 0
-
-
 def test(args: argparse.Namespace) -> int:
     import pytest
 
@@ -161,7 +161,7 @@ def parser() -> argparse.ArgumentParser:
     test_command = subparsers.add_parser("test")
     test_command.add_argument("pytest_args", nargs="*")
     test_command.set_defaults(handler=test)
-    for name, handler in (("format", format_code), ("lint", lint), ("typecheck", typecheck)):
+    for name, handler in (("lint", lint), ("typecheck", typecheck)):
         subparsers.add_parser(name).set_defaults(handler=handler)
     return root
 

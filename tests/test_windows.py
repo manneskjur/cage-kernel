@@ -62,7 +62,9 @@ def test_a_payload_from_other_pins_is_refused(local: Path) -> None:
     args = paths(local)
     _windows.create(args)
     other = _windows.load_pins() | {"kernel": {**_windows.load_pins()["kernel"], "version": "x"}}
-    assert any("other pins" in error for error in _windows.payload_problems(args.artifact_dir, pins=other))
+    assert any(
+        "other pins" in error for error in _windows.payload_problems(args.artifact_dir, pins=other)
+    )
 
 
 def test_a_payload_with_an_extra_or_missing_file_is_refused(local: Path) -> None:

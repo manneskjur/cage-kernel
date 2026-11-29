@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import argparse
 import io
-import tarfile
 import json
 import shutil
+import tarfile
 from pathlib import Path
 
 import _common

@@ -744,9 +744,11 @@ def build(args: argparse.Namespace) -> int:
     saved = artifact.parent.parent / "sources" / digest
     saved.parent.mkdir(parents=True, exist_ok=True)
     if not saved.exists() or file_sha256(saved) != digest:
-        with tempfile.NamedTemporaryFile(dir=saved.parent, delete=False) as tmp:
-            with linux_source.open("rb") as src:
-                shutil.copyfileobj(src, tmp)
+        with (
+            tempfile.NamedTemporaryFile(dir=saved.parent, delete=False) as tmp,
+            linux_source.open("rb") as src,
+        ):
+            shutil.copyfileobj(src, tmp)
         Path(tmp.name).replace(saved)
     checkout = kernel.parent
     tracked = subprocess.check_output(
@@ -993,7 +995,9 @@ def add_artifact_option(parser: argparse.ArgumentParser) -> None:
         "--artifact-dir",
         type=Path,
         default=DEFAULT_ARTIFACT_DIR,
-        help=f"directory for created profile artifacts, default: {repo_path(DEFAULT_ARTIFACT_DIR)}",
+        help=(
+            f"directory for created profile artifacts, default: {repo_path(DEFAULT_ARTIFACT_DIR)}"
+        ),
     )
 
 
@@ -1022,8 +1026,8 @@ def add_install_options(parser: argparse.ArgumentParser) -> None:
         default=None,
         help=(
             "exact local Cage kernel install path; by default hotplug installs to "
-            "this unit’s .local/cage/vmlinux and other profiles install under "
-            "this unit’s .local/cage/kernels/<profile>/vmlinux"
+            "this unit's .local/cage/vmlinux and other profiles install under "
+            "this unit's .local/cage/kernels/<profile>/vmlinux"
         ),
     )
 

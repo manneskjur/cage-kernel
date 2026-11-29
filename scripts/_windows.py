@@ -100,7 +100,9 @@ def load_pins() -> dict[str, Any]:
         and re.fullmatch(r"[a-f0-9]{64}", str(sources.get("rpm_sha256", "")))
         and re.fullmatch(r"[a-f0-9]{40}", str(sources.get("packaging_revision", "")))
     ):
-        raise SystemExit(f"{repo_path(PINS_PATH)}: missing Azure Linux source RPM or packaging pin")
+        raise SystemExit(
+            f"{repo_path(PINS_PATH)}: missing Azure Linux source RPM or packaging pin"
+        )
     return pins
 
 
@@ -226,7 +228,9 @@ def latest(args: argparse.Namespace) -> int:
     url = _lcow_rpm._repo_url(args.repo_url, package.location)
     source_repo = _lcow_rpm._repo_url(args.repo_url, "../srpms/")
     source = _lcow_rpm.resolve_latest_kernel_package(
-        repo_url=source_repo, package_name=package.name, arch="src",
+        repo_url=source_repo,
+        package_name=package.name,
+        arch="src",
         version_release=(package.version, package.release),
     )
     if not source.checksum or not source.checksum.startswith("sha256:"):
@@ -234,10 +238,12 @@ def latest(args: argparse.Namespace) -> int:
     # Use the applicable packaging revision at build time. The release packager
     # compares its spec with the pinned source RPM before including the recipe.
     built_at = datetime.fromtimestamp(package.build_time, UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-    history = json.loads(_lcow_rpm._download_bytes(
-        "https://api.github.com/repos/microsoft/azurelinux/commits"
-        f"?sha=3.0&path=SPECS/kernel/kernel.spec&per_page=1&until={built_at}"
-    ))
+    history = json.loads(
+        _lcow_rpm._download_bytes(
+            "https://api.github.com/repos/microsoft/azurelinux/commits"
+            f"?sha=3.0&path=SPECS/kernel/kernel.spec&per_page=1&until={built_at}"
+        )
+    )
     if not isinstance(history, list) or not history or not isinstance(history[0], dict):
         raise SystemExit(f"Azure Linux has no packaging revision for {package.rpm_name}")
     revision = history[0].get("sha")

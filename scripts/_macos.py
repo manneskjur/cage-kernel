@@ -392,7 +392,7 @@ def sanitize_nameservers(candidates: list[str] | tuple[str, ...]) -> list[str]:
 
 
 def discovered_nameservers() -> list[str]:
-    if sys.platform == "darwin":
+    if sys.platform == "darwin":  # host-coupling: macOS-pinned builder reads its host DNS
         return sanitize_nameservers(read_macos_nameservers())
     return sanitize_nameservers(read_resolv_conf_nameservers())
 

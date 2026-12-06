@@ -1,0 +1,21 @@
+diff --git a/kernel/config-arm64 b/kernel/config-arm64
+index 429535b..8118a2f 100644
+--- a/kernel/config-arm64
++++ b/kernel/config-arm64
+@@ -3481,13 +3481,15 @@ CONFIG_NFS_V3=y
+ # CONFIG_NFS_V3_ACL is not set
+ CONFIG_NFS_V4=y
+ # CONFIG_NFS_SWAP is not set
+-# CONFIG_NFS_V4_1 is not set
++CONFIG_NFS_V4_1=y
++CONFIG_NFS_V4_2=y
+ # CONFIG_ROOT_NFS is not set
+ # CONFIG_NFS_FSCACHE is not set
+ # CONFIG_NFS_USE_LEGACY_DNS is not set
+ CONFIG_NFS_USE_KERNEL_DNS=y
+ CONFIG_NFS_DISABLE_UDP_SUPPORT=y
+ CONFIG_NFSD=y
++# CONFIG_NFSD_V2 is not set
+ # CONFIG_NFSD_V3_ACL is not set
+ CONFIG_NFSD_V4=y
+ # CONFIG_NFSD_BLOCKLAYOUT is not set

@@ -85,6 +85,37 @@ def test_every_profile_requires_hotplug_and_forbids_vsock_loopback(name: str) ->
     assert (lines >= _macos.NBD_TRANSPORT_CONFIG_LINES) == (name != "hotplug")
 
 
+@pytest.mark.parametrize("name", _macos.PROFILE_ORDER)
+@pytest.mark.parametrize("dropped", ["CONFIG_USER_NS=y", "CONFIG_NAMESPACES=y"])
+def test_every_profile_refuses_a_kernel_without_user_namespaces(
+    tmp_path: Path, name: str, dropped: str
+) -> None:
+    # Idmapped mounts need user namespaces; a future
+    # upstream config that drops them must fail verification, not boot.
+    profile = _macos.KERNEL_PROFILES[name]
+    lines = sorted(profile.required_config_lines - {dropped})
+    kernel = tmp_path / "vmlinux"
+    kernel.write_bytes(b"IKCFG_ST" + "\n".join(lines).encode() + b"\nIKCFG_ED")
+    with pytest.raises(SystemExit, match=dropped):
+        _macos.verify_kernel(kernel, profile)
+
+
+def test_profile_order_names_every_profile_exactly_once() -> None:
+    assert sorted(_macos.PROFILE_ORDER) == sorted(_macos.KERNEL_PROFILES)
+    assert len(set(_macos.PROFILE_ORDER)) == len(_macos.PROFILE_ORDER)
+
+
+def test_only_the_nfs_profile_requires_nfs_and_it_applies_the_nfs_patch() -> None:
+    nfs = _macos.KERNEL_PROFILES["nbd-nfs"]
+    assert nfs.required_config_lines >= _macos.NFS_CONFIG_LINES
+    assert _macos.NFS_PATCH in nfs.patches
+    assert not nfs.required_config_lines & _macos.CIFS_CONFIG_LINES
+    assert {"CONFIG_NFS_V4_2=y", "# CONFIG_NFSD_V2 is not set"} <= _macos.NFS_PATCH_CONFIG_LINES
+    for name, profile in _macos.KERNEL_PROFILES.items():
+        if name != "nbd-nfs":
+            assert not profile.required_config_lines & _macos.NFS_CONFIG_LINES, name
+
+
 @pytest.mark.parametrize("form", ["plain", "compressed", "stream"])
 def test_embedded_kernel_config_is_found_in_every_encoding(tmp_path: Path, form: str) -> None:
     profile = _macos.KERNEL_PROFILES["nbd-cifs"]

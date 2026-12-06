@@ -40,10 +40,11 @@ PLATFORM = "macos"
 ARCHITECTURE = "arm64"
 DEFAULT_WORK_DIR = LOCAL_ROOT / "cage-kernel" / PLATFORM
 DEFAULT_CONTAINERIZATION_URL = "https://github.com/apple/containerization.git"
-DEFAULT_CONTAINERIZATION_REVISION = "d9868bb657fac3b55ed5dcec97c8eb8a08e78bf5"
+DEFAULT_CONTAINERIZATION_REVISION = "baf212e5a8e432e539beee325050aa26443a154d"
 HOTPLUG_PATCH_PATH = UNIT_ROOT / PLATFORM / "patches" / "containerization-hotplug-guest.patch"
 NBD_PATCH_PATH = UNIT_ROOT / PLATFORM / "patches" / "containerization-nbd-guest.patch"
 CIFS_PATCH_PATH = UNIT_ROOT / PLATFORM / "patches" / "containerization-cifs-guest.patch"
+NFS_PATCH_PATH = UNIT_ROOT / PLATFORM / "patches" / "containerization-nfs-guest.patch"
 DEFAULT_PROFILE_NAME = "hotplug"
 DEFAULT_ARTIFACT_DIR = DEFAULT_WORK_DIR / "kernels"
 DEFAULT_INSTALL_ROOT = LOCAL_ROOT / "cage"
@@ -86,7 +87,16 @@ HOTPLUG_CONFIG_LINES = frozenset(
         "CONFIG_USB_UAS=y",
     }
 )
-RUNTIME_SECURITY_CONFIG_LINES = frozenset({"# CONFIG_VSOCKETS_LOOPBACK is not set"})
+# Every profile must keep vsock loopback off and keep user namespaces on:
+# idmapped mounts need CONFIG_USER_NS, and upstream setting it today is not a
+# guarantee that a future upstream config keeps it.
+RUNTIME_SECURITY_CONFIG_LINES = frozenset(
+    {
+        "# CONFIG_VSOCKETS_LOOPBACK is not set",
+        "CONFIG_NAMESPACES=y",
+        "CONFIG_USER_NS=y",
+    }
+)
 NBD_TRANSPORT_CONFIG_LINES = frozenset({"CONFIG_BLK_DEV_NBD=y"})
 NBD_CONFIG_LINES = NBD_TRANSPORT_CONFIG_LINES | HOTPLUG_CONFIG_LINES
 CIFS_CONFIG_LINES = frozenset(
@@ -97,6 +107,30 @@ CIFS_CONFIG_LINES = frozenset(
         "CONFIG_CIFS_XATTR=y",
         "CONFIG_CIFS_POSIX=y",
         "CONFIG_CIFS_DFS_UPCALL=y",
+    }
+)
+# The lines the NFS patch itself writes or carries as context: the NFSv4.1 and
+# NFSv4.2 client, the NFSv4 server (which serves minor versions 0-2 in 6.18;
+# there is no separate 4.2 server knob) and the deprecated NFSv2 server kept off.
+# The NFSv3 server has no Kconfig switch since Linux 5.18; it is always built
+# with CONFIG_NFSD and is disabled at run time through nfsd's version list.
+NFS_PATCH_CONFIG_LINES = frozenset(
+    {
+        "CONFIG_NFS_V4=y",
+        "CONFIG_NFS_V4_1=y",
+        "CONFIG_NFS_V4_2=y",
+        "CONFIG_NFSD=y",
+        "# CONFIG_NFSD_V2 is not set",
+        "CONFIG_NFSD_V4=y",
+    }
+)
+# Upstream provides the client, SUNRPC and the NFSv4.1 backchannel (selected by
+# CONFIG_NFS_V4_1) without a patch; the built kernel must still carry them.
+NFS_CONFIG_LINES = NFS_PATCH_CONFIG_LINES | frozenset(
+    {
+        "CONFIG_NFS_FS=y",
+        "CONFIG_SUNRPC=y",
+        "CONFIG_SUNRPC_BACKCHANNEL=y",
     }
 )
 
@@ -118,6 +152,7 @@ class KernelProfile:
 HOTPLUG_PATCH = KernelPatch(HOTPLUG_PATCH_PATH, HOTPLUG_CONFIG_LINES)
 NBD_PATCH = KernelPatch(NBD_PATCH_PATH, NBD_TRANSPORT_CONFIG_LINES)
 CIFS_PATCH = KernelPatch(CIFS_PATCH_PATH, CIFS_CONFIG_LINES)
+NFS_PATCH = KernelPatch(NFS_PATCH_PATH, NFS_PATCH_CONFIG_LINES)
 KERNEL_PROFILES = {
     "hotplug": KernelProfile(
         name="hotplug",
@@ -137,8 +172,14 @@ KERNEL_PROFILES = {
         patches=(HOTPLUG_PATCH, NBD_PATCH, CIFS_PATCH),
         required_config_lines=NBD_CONFIG_LINES | CIFS_CONFIG_LINES | RUNTIME_SECURITY_CONFIG_LINES,
     ),
+    "nbd-nfs": KernelProfile(
+        name="nbd-nfs",
+        description="Cage NBD and hotplug direct-volume kernel with NFSv4.2 server and client",
+        patches=(HOTPLUG_PATCH, NBD_PATCH, NFS_PATCH),
+        required_config_lines=NBD_CONFIG_LINES | NFS_CONFIG_LINES | RUNTIME_SECURITY_CONFIG_LINES,
+    ),
 }
-PROFILE_ORDER = ("hotplug", "nbd", "nbd-cifs")
+PROFILE_ORDER = ("hotplug", "nbd", "nbd-cifs", "nbd-nfs")
 
 
 def run_probe(argv: list[str]) -> subprocess.CompletedProcess[str]:
